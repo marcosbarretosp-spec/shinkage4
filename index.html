@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json">
+<title>SHIN KAGE</title>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface2: #181818;
+  --border: #242424;
+  --border2: #2e2e2e;
+  --green: #00e87a;
+  --green-dim: #00a855;
+  --green-dark: #0d1f14;
+  --red: #ff4757;
+  --text: #e0e0e0;
+  --muted: #555;
+  --font: 'Courier New', Courier, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+header { text-align: center; margin-bottom: 2rem; }
+.logo {
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--green);
+}
+.tagline {
+  font-size: 0.65rem;
+  letter-spacing: 0.22em;
+  color: var(--muted);
+  margin-top: 0.4rem;
+  text-transform: uppercase;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.4rem;
+  width: 100%;
+  max-width: 680px;
+  margin-bottom: 1rem;
+}
+.section-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  padding: 0.85rem;
+  resize: vertical;
+  min-height: 110px;
+  outline: none;
+}
+.btn-row {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  flex-wrap: wrap;
+}
+.btn {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { border-color: var(--green-dim); color: var(--green); }
+.btn.primary {
+  border-color: var(--green);
+  color: var(--green);
+}
+.btn.primary:hover { background: var(--green-dark); }
+.output {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.85rem;
+  min-height: 70px;
+  word-break: break-all;
+  color: var(--green);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.footer {
+  margin-top: 2rem;
+  font-size: 0.58rem;
+  color: #333;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.security-level {
+  font-size: 0.7rem;
+  color: #00e87a;
+  margin-top: 0.4rem;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SHIN KAGE</div>
+  <div class="tagline">ULTRA • PWA • Nível Extremo</div>
+</header>
+
+<div class="card">
+  <div class="section-label">Seed Mestre</div>
+  <input type="text" id="master-seed" placeholder="Seed Mestre extremamente forte..." 
+         style="width:100%; background:#181818; border:1px solid #242424; color:#e0e0e0; padding:0.55rem; border-radius:4px; margin-bottom:0.7rem;">
+
+  <div style="margin-bottom:0.6rem;">
+    <label style="font-size:0.65rem; color:#555;">Número de camadas AES (2 a 10):</label><br>
+    <input type="range" id="aes-layers" min="2" max="10" step="1" value="6" 
+           style="width:100%; margin-top:0.3rem;">
+    <div class="security-level" id="layers-value">6 camadas AES-256</div>
+  </div>
+
+  <textarea id="input" placeholder="Digite a mensagem aqui..."></textarea>
+
+  <div class="btn-row">
+    <button class="btn primary" onclick="encrypt()">CIFRAR</button>
+    <button class="btn" onclick="decrypt()">DECIFRAR</button>
+    <button class="btn" onclick="clearAll()">Limpar</button>
+  </div>
+
+  <!-- Botão de instalar PWA -->
+  <button id="install-btn" class="btn" style="margin-top:0.8rem; display:none; border-color:#00e87a; color:#00e87a;">
+    📲 Instalar como App
+  </button>
+</div>
+
+<div class="card">
+  <div class="section-label">Resultado</div>
+  <div id="output" class="output"></div>
+  <button class="btn" style="margin-top:0.6rem;" onclick="copyResult()">Copiar</button>
+</div>
+
+<div class="footer">
+  SHIN KAGE • PWA • Até 10 Camadas AES-256
+</div>
+
+<script>
+let deferredPrompt;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js')
+    .then(() => console.log('Service Worker registrado'))
+    .catch(err => console.log('Erro ao registrar Service Worker:', err));
+}
+
+// Lógica para instalar como PWA
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const installBtn = document.getElementById('install-btn');
+  installBtn.style.display = 'block';
+
+  installBtn.addEventListener('click', () => {
+    installBtn.style.display = 'none';
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then((choiceResult) => {
+      if (choiceResult.outcome === 'accepted') {
+        console.log('Usuário aceitou instalar o app');
+      }
+      deferredPrompt = null;
+    });
+  });
+});
+
+document.getElementById("aes-layers").addEventListener("input", function() {
+  document.getElementById("layers-value").textContent = this.value + " camadas AES-256";
+});
+
+async function deriveKey(material, salt, iterations = 2500000) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw", enc.encode(material), {name: "PBKDF2"}, false, ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: enc.encode(salt),
+      iterations: iterations,
+      hash: "SHA-512"
+    },
+    baseKey,
+    {name: "AES-GCM", length: 256},
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encrypt() {
+  const masterSeed = document.getElementById("master-seed").value.trim();
+  if (!masterSeed) {
+    alert("Seed Mestre é obrigatória!");
+    return;
+  }
+
+  let text = document.getElementById("input").value;
+  if (!text.trim()) return;
+
+  text = text.toUpperCase();
+
+  const layers = parseInt(document.getElementById("aes-layers").value);
+  const dateStr = new Date().toISOString().slice(0,10);
+
+  let result = text;
+
+  for (let i = 1; i <= layers; i++) {
+    const iterations = 2000000 + (i * 200000);
+    const key = await deriveKey(`${masterSeed}-L${i}-${dateStr}`, `SALT-L${i}-${dateStr}`, iterations);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const enc = await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, new TextEncoder().encode(result));
+    const comb = new Uint8Array(iv.length + enc.byteLength);
+    comb.set(iv); comb.set(new Uint8Array(enc), iv.length);
+    result = btoa(String.fromCharCode(...comb));
+  }
+
+  document.getElementById("output").textContent = result;
+}
+
+async function decrypt() {
+  const masterSeed = document.getElementById("master-seed").value.trim();
+  if (!masterSeed) {
+    alert("Seed Mestre é obrigatória!");
+    return;
+  }
+
+  let text = document.getElementById("input").value.trim();
+  if (!text) return;
+
+  text = text.replace(/[^A-Za-z0-9+/=]/g, '');
+
+  const layers = parseInt(document.getElementById("aes-layers").value);
+  const dateStr = new Date().toISOString().slice(0,10);
+
+  try {
+    let combined = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+
+    for (let i = layers; i >= 1; i--) {
+      const iv = combined.slice(0, 12);
+      const data = combined.slice(12);
+      const iterations = 2000000 + (i * 200000);
+      const key = await deriveKey(`${masterSeed}-L${i}-${dateStr}`, `SALT-L${i}-${dateStr}`, iterations);
+      const dec = await crypto.subtle.decrypt({name: "AES-GCM", iv}, key, data);
+      text = new TextDecoder().decode(dec);
+      if (i > 1) {
+        combined = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      }
+    }
+
+    document.getElementById("output").textContent = text;
+  } catch (e) {
+    document.getElementById("output").textContent = "ERRO: Falha na descriptografia.";
+  }
+}
+
+function copyResult() {
+  const text = document.getElementById("output").textContent;
+  if (text) navigator.clipboard.writeText(text);
+}
+
+function clearAll() {
+  document.getElementById("input").value = "";
+  document.getElementById("output").textContent = "";
+}
+</script>
+</body>
+</html>
